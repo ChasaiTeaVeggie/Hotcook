@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍱 ホットクック お弁当レシピ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+      background: #FFF8F0;
+      color: #333;
+      max-width: 500px;
+      margin: 0 auto;
+      padding-bottom: 60px;
+    }
+
+    /* ===== ヘッダー ===== */
+    header {
+      background: linear-gradient(135deg, #FF7043, #FF8A65);
+      color: white;
+      padding: 20px 16px 14px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+    header p { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+
+    /* ===== ステップラベル ===== */
+    .step-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #FF7043;
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 16px;
+      margin-top: 16px;
+    }
+    .step-num {
+      background: white;
+      color: #FF7043;
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ===== セクション ===== */
+    section {
+      padding: 12px 14px;
+    }
+
+    /* ===== タブ ===== */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 2px solid #FF7043;
+      background: white;
+      color: #FF7043;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #FF7043;
+      color: white;
+    }
+
+    /* ===== 食材チェック ===== */
+    .ingredient-group {
+      display: none;
+    }
+    .ingredient-group.active {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ing-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: white;
+      border: 1.5px solid #ddd;
+      border-radius: 20px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .ing-chip.checked {
+      background: #FFF3E0;
+      border-color: #FF7043;
+      color: #E64A19;
+      font-weight: 600;
+    }
+    .ing-chip .check-icon { font-size: 11px; }
+
+    /* ===== 検索ボタン ===== */
+    .search-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #FF7043, #FF8A65);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+      box-shadow: 0 4px 12px rgba(255,112,67,0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .search-btn:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 6px rgba(255,112,67,0.3);
+    }
+
+    /* ===== レシピカード ===== */
+    .recipe-card {
+      background: white;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .recipe-card:active { transform: scale(0.99); }
+    .recipe-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+
+    .recipe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .recipe-name { font-size: 16px; font-weight: 700; }
+    .recipe-time {
+      font-size: 12px;
+      color: #FF7043;
+      background: #FFF3E0;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      margin-left: 6px;
+    }
+
+    .recipe-badges {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .badge-maze { background: #E3F2FD; color: #1565C0; }
+    .badge-no { background: #F3E5F5; color: #6A1B9A; }
+    .badge-cat { background: #E8F5E9; color: #2E7D32; }
+
+    .match-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .match-track {
+      flex: 1;
+      height: 6px;
+      background: #EEE;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .match-fill {
+      height: 100%;
+      background: linear-gradient(to right, #FF7043, #FF8A65);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+    .match-text {
+      font-size: 12px;
+      color: #888;
+      white-space: nowrap;
+    }
+
+    .missing-tag {
+      font-size: 12px;
+      color: #888;
+    }
+    .missing-item {
+      color: #E53935;
+      font-weight: 600;
+    }
+
+    .detail-btn {
+      width: 100%;
+      background: #FFF3E0;
+      color: #FF7043;
+      border: none;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* ===== モーダル ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: flex-end;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 0 0 30px;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(60px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+    .modal-handle {
+      text-align: center;
+      padding: 12px 0 0;
+    }
+    .modal-handle::before {
+      content: '';
+      display: inline-block;
+      width: 40px; height: 4px;
+      background: #DDD;
+      border-radius: 2px;
+    }
+    .modal-title {
+      background: linear-gradient(135deg, #FF7043, #FF8A65);
+      color: white;
+      padding: 14px 16px;
+      margin: 10px 0 0;
+    }
+    .modal-title h2 { font-size: 18px; }
+    .modal-title p  { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+
+    .modal-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid #F5F5F5;
+    }
+    .modal-section h3 {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 材料表 */
+    .ing-table { width: 100%; }
+    .ing-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px dashed #EEE;
+      font-size: 14px;
+    }
+    .ing-row:last-child { border-bottom: none; }
+    .ing-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ing-dot.have { background: #4CAF50; }
+    .ing-dot.need { background: #F44336; }
+    .ing-name { flex: 1; }
+    .ing-amount { color: #888; font-size: 12px; }
+
+    /* 買い物リスト */
+    .shopping-box {
+      background: #FFF3E0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .shopping-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #E64A19;
+    }
+
+    /* 下ごしらえ手順 */
+    .step-list { list-style: none; }
+    .step-item {
+      display: flex;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed #EEE;
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-num-badge {
+      background: #FF7043;
+      color: white;
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ボタン操作 */
+    .button-ops {
+      background: #1A237E;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .button-op-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      color: white;
+      font-size: 14px;
+    }
+    .button-op-item:last-child { border-bottom: none; }
+    .op-num {
+      background: #FF7043;
+      color: white;
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .op-btn {
+      display: inline-block;
+      background: #3949AB;
+      color: #FFD54F;
+      border-radius: 6px;
+      padding: 1px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid #5C6BC0;
+    }
+    .op-text { line-height: 1.5; }
+
+    /* 閉じるボタン */
+    .close-btn {
+      width: calc(100% - 32px);
+      margin: 16px;
+      background: #EEE;
+      color: #666;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 空メッセージ */
+    .empty-msg {
+      text-align: center;
+      padding: 30px 20px;
+      color: #AAA;
+      font-size: 14px;
+    }
+    .empty-msg .icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* ===== レスポンシブ ===== */
+    @media (max-width: 360px) {
+      .ing-chip { font-size: 12px; padding: 4px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍱 ホットクック お弁当レシピ</h1>
+  <p>KN-HW16H-W 専用 ／ 食材から自動提案</p>
+</header>
+
+<!-- STEP 1: 食材チェック -->
+<div class="step-label">
+  <span class="step-num">1</span>
+  冷蔵庫にある食材をチェック
+</div>
+<section>
+  <div class="tabs" id="ing-tabs">
+    <button class="tab-btn active" onclick="switchTab('meat')">🥩 肉・魚</button>
+    <button class="tab-btn" onclick="switchTab('veg')">🥦 野菜</button>
+    <button class="tab-btn" onclick="switchTab('other')">🥚 その他</button>
+    <button class="tab-btn" onclick="switchTab('season')">🧂 調味料</button>
+  </div>
+
+  <!-- 肉・魚 -->
+  <div class="ingredient-group active" id="grp-meat">
+    <span class="ing-chip" data-ing="鶏むね肉" onclick="toggleIng(this)">🍗 鶏むね肉</span>
+    <span class="ing-chip" data-ing="鶏もも肉" onclick="toggleIng(this)">🍗 鶏もも肉</span>
+    <span class="ing-chip" data-ing="鶏ひき肉" onclick="toggleIng(this)">🍗 鶏ひき肉</span>
+    <span class="ing-chip" data-ing="豚バラ肉" onclick="toggleIng(this)">🥩 豚バラ肉</span>
+    <span class="ing-chip" data-ing="豚こま切れ肉" onclick="toggleIng(this)">🥩 豚こま切れ</span>
+    <span class="ing-chip" data-ing="豚ひき肉" onclick="toggleIng(this)">🥩 豚ひき肉</span>
+    <span class="ing-chip" data-ing="合いびき肉" onclick="toggleIng(this)">🥩 合いびき肉</span>
+    <span class="ing-chip" data-ing="牛こま切れ肉" onclick="toggleIng(this)">🥩 牛こま切れ</span>
+    <span class="ing-chip" data-ing="さば" onclick="toggleIng(this)">🐟 さば</span>
+    <span class="ing-chip" data-ing="ぶり" onclick="toggleIng(this)">🐟 ぶり</span>
+    <span class="ing-chip" data-ing="たら" onclick="toggleIng(this)">🐟 たら</span>
+    <span class="ing-chip" data-ing="鮭" onclick="toggleIng(this)">🐟 鮭</span>
+    <span class="ing-chip" data-ing="えび" onclick="toggleIng(this)">🦐 えび</span>
+  </div>
+
+  <!-- 野菜 -->
+  <div class="ingredient-group" id="grp-veg">
+    <span class="ing-chip" data-ing="じゃがいも" onclick="toggleIng(this)">🥔 じゃがいも</span>
+    <span class="ing-chip" data-ing="にんじん" onclick="toggleIng(this)">🥕 にんじん</span>
+    <span class="ing-chip" data-ing="玉ねぎ" onclick="toggleIng(this)">🧅 玉ねぎ</span>
+    <span class="ing-chip" data-ing="大根" onclick="toggleIng(this)">🌿 大根</span>
+    <span class="ing-chip" data-ing="かぼちゃ" onclick="toggleIng(this)">🎃 かぼちゃ</span>
+    <span class="ing-chip" data-ing="ブロッコリー" onclick="toggleIng(this)">🥦 ブロッコリー</span>
+    <span class="ing-chip" data-ing="キャベツ" onclick="toggleIng(this)">🥬 キャベツ</span>
+    <span class="ing-chip" data-ing="白菜" onclick="toggleIng(this)">🥬 白菜</span>
+    <span class="ing-chip" data-ing="なす" onclick="toggleIng(this)">🍆 なす</span>
+    <span class="ing-chip" data-ing="ごぼう" onclick="toggleIng(this)">🌿 ごぼう</span>
+    <span class="ing-chip" data-ing="れんこん" onclick="toggleIng(this)">🌿 れんこん</span>
+    <span class="ing-chip" data-ing="しいたけ" onclick="toggleIng(this)">🍄 しいたけ</span>
+    <span class="ing-chip" data-ing="えのき" onclick="toggleIng(this)">🍄 えのき</span>
+    <span class="ing-chip" data-ing="ほうれん草" onclick="toggleIng(this)">🥬 ほうれん草</span>
+    <span class="ing-chip" data-ing="小松菜" onclick="toggleIng(this)">🥬 小松菜</span>
+    <span class="ing-chip" data-ing="ピーマン" onclick="toggleIng(this)">🫑 ピーマン</span>
+    <span class="ing-chip" data-ing="トマト" onclick="toggleIng(this)">🍅 トマト</span>
+    <span class="ing-chip" data-ing="長ねぎ" onclick="toggleIng(this)">🌿 長ねぎ</span>
+  </div>
+
+  <!-- その他 -->
+  <div class="ingredient-group" id="grp-other">
+    <span class="ing-chip" data-ing="豆腐" onclick="toggleIng(this)">🫘 豆腐</span>
+    <span class="ing-chip" data-ing="油揚げ" onclick="toggleIng(this)">🟡 油揚げ</span>
+    <span class="ing-chip" data-ing="卵" onclick="toggleIng(this)">🥚 卵</span>
+    <span class="ing-chip" data-ing="こんにゃく" onclick="toggleIng(this)">⬛ こんにゃく</span>
+    <span class="ing-chip" data-ing="ひじき" onclick="toggleIng(this)">🌊 ひじき（乾燥）</span>
+    <span class="ing-chip" data-ing="トマト缶" onclick="toggleIng(this)">🥫 トマト缶</span>
+    <span class="ing-chip" data-ing="さば缶" onclick="toggleIng(this)">🥫 さば缶（水煮）</span>
+    <span class="ing-chip" data-ing="牛乳" onclick="toggleIng(this)">🥛 牛乳</span>
+    <span class="ing-chip" data-ing="豆乳" onclick="toggleIng(this)">🥛 豆乳</span>
+    <span class="ing-chip" data-ing="バター" onclick="toggleIng(this)">🧈 バター</span>
+    <span class="ing-chip" data-ing="チーズ" onclick="toggleIng(this)">🧀 チーズ</span>
+  </div>
+
+  <!-- 調味料 -->
+  <div class="ingredient-group" id="grp-season">
+    <span class="ing-chip checked" data-ing="醤油" onclick="toggleIng(this)">✔ 醤油</span>
+    <span class="ing-chip checked" data-ing="みりん" onclick="toggleIng(this)">✔ みりん</span>
+    <span class="ing-chip checked" data-ing="砂糖" onclick="toggleIng(this)">✔ 砂糖</span>
+    <span class="ing-chip checked" data-ing="酒" onclick="toggleIng(this)">✔ 酒</span>
+    <span class="ing-chip checked" data-ing="塩" onclick="toggleIng(this)">✔ 塩</span>
+    <span class="ing-chip checked" data-ing="味噌" onclick="toggleIng(this)">✔ 味噌</span>
+    <span class="ing-chip checked" data-ing="ごま油" onclick="toggleIng(this)">✔ ごま油</span>
+    <span class="ing-chip checked" data-ing="しょうが" onclick="toggleIng(this)">✔ しょうが</span>
+    <span class="ing-chip checked" data-ing="にんにく" onclick="toggleIng(this)">✔ にんにく</span>
+    <span class="ing-chip" data-ing="豆板醤" onclick="toggleIng(this)">🌶 豆板醤</span>
+    <span class="ing-chip" data-ing="ケチャップ" onclick="toggleIng(this)">🍅 ケチャップ</span>
+    <span class="ing-chip" data-ing="マヨネーズ" onclick="toggleIng(this)">🫙 マヨネーズ</span>
+    <span class="ing-chip" data-ing="カレールー" onclick="toggleIng(this)">🍛 カレールー</span>
+    <span class="ing-chip" data-ing="コンソメ" onclick="toggleIng(this)">🧂 コンソメ</span>
+    <span class="ing-chip" data-ing="オリーブオイル" onclick="toggleIng(this)">🫒 オリーブオイル</span>
+  </div>
+
+  <button class="search-btn" onclick="findRecipes()">
+    🔍 レシピを探す
+  </button>
+</section>
+
+<!-- STEP 2: レシピ提案 -->
+<div class="step-label" id="step2-label" style="display:none;">
+  <span class="step-num">2</span>
+  おすすめレシピ
+</div>
+<section id="recipe-list">
+  <div class="empty-msg">
+    <div class="icon">👆</div>
+    <p>食材にチェックを入れて<br>「レシピを探す」を押してください</p>
+  </div>
+</section>
+
+<!-- 詳細モーダル -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <div class="modal-handle"></div>
+    <div id="modal-body"></div>
+    <button class="close-btn" onclick="closeModal()">✕ 閉じる</button>
+  </div>
+</div>
+
+<script>
+// ========== 食材チェック管理 ==========
+let checked = new Set([
+  '醤油','みりん','砂糖','酒','塩','味噌','ごま油','しょうが','にんにく'
+]);
+
+function toggleIng(el) {
+  const ing = el.dataset.ing;
+  if (checked.has(ing)) {
+    checked.delete(ing);
+    el.classList.remove('checked');
+    el.querySelector('.check-icon') && el.querySelector('.check-icon').remove();
+  } else {
+    checked.add(ing);
+    el.classList.add('checked');
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.ingredient-group').forEach(g => g.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const grpMap = { meat:'grp-meat', veg:'grp-veg', other:'grp-other', season:'grp-season' };
+  document.getElementById(grpMap[tab]).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ========== レシピDB ==========
+const recipes = [
+  {
+    id: 1,
+    name: "肉じゃが",
+    emoji: "🥔",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → 肉じゃが",
+    time: "約40分",
+    mazeWaza: false,
+    bentoNote: "冷めても美味しい定番おかず。前日作り置きもOK",
+    mainIng: ["牛こま切れ肉", "じゃがいも", "玉ねぎ", "にんじん"],
+    seasonings: ["醤油", "みりん", "砂糖", "酒"],
+    ingredients: [
+      { name: "牛こま切れ肉（または豚肉）", amount: "150g" },
+      { name: "じゃがいも", amount: "3個（400g）" },
+      { name: "玉ねぎ", amount: "1個" },
+      { name: "にんじん", amount: "1/2本" },
+      { name: "醤油", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ3" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ2" },
+    ],
+    ingKeys: ["牛こま切れ肉", "じゃがいも", "玉ねぎ", "にんじん"],
+    prep: [
+      "じゃがいもは皮をむいて一口大（3〜4cm）に切る",
+      "玉ねぎは1cm幅のくし切りにする",
+      "にんじんは1cm幅の乱切りにする",
+      "牛肉は大きければ食べやすい大きさに切る",
+      "内鍋に肉→野菜の順に入れる",
+      "醤油・みりん・砂糖・酒を回しかける（水は不要）",
+      "内鍋をホットクックにセットしてふたを閉める"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "肉じゃが", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約40分）" }
+    ]
+  },
+  {
+    id: 2,
+    name: "筑前煮",
+    emoji: "🍗",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → 筑前煮",
+    time: "約40分",
+    mazeWaza: false,
+    bentoNote: "おせち・運動会弁当にも最適。たくさん作って冷凍できる",
+    mainIng: ["鶏もも肉", "れんこん", "ごぼう", "にんじん", "こんにゃく"],
+    seasonings: ["醤油", "みりん", "砂糖", "酒"],
+    ingredients: [
+      { name: "鶏もも肉", amount: "250g" },
+      { name: "れんこん", amount: "150g" },
+      { name: "ごぼう", amount: "1/2本" },
+      { name: "にんじん", amount: "1本" },
+      { name: "こんにゃく", amount: "1/2枚" },
+      { name: "しいたけ（あれば）", amount: "3枚" },
+      { name: "醤油", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ3" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ2" },
+    ],
+    ingKeys: ["鶏もも肉", "れんこん", "ごぼう", "にんじん", "こんにゃく"],
+    prep: [
+      "鶏もも肉は一口大（3cm）に切る",
+      "れんこんは5mm厚の半月切りにして水にさらす",
+      "ごぼうは乱切りにして水にさらす",
+      "にんじんは乱切りにする",
+      "こんにゃくは一口大にちぎり、さっと茹でてアク抜き",
+      "全材料と調味料を内鍋に入れてふたを閉める"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "筑前煮", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約40分）" }
+    ]
+  },
+  {
+    id: 3,
+    name: "かぼちゃの煮物",
+    emoji: "🎃",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → かぼちゃの煮物",
+    time: "約20分",
+    mazeWaza: false,
+    bentoNote: "女子高生に人気の甘い煮物。色鮮やかでお弁当映えする",
+    mainIng: ["かぼちゃ"],
+    seasonings: ["醤油", "みりん", "砂糖"],
+    ingredients: [
+      { name: "かぼちゃ", amount: "1/4個（400g）" },
+      { name: "醤油", amount: "大さじ1.5" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ2" },
+      { name: "酒", amount: "大さじ1" },
+    ],
+    ingKeys: ["かぼちゃ"],
+    prep: [
+      "かぼちゃは皮をつけたまま3〜4cm角に切る",
+      "皮を下にして内鍋に並べると崩れにくい",
+      "醤油・みりん・砂糖・酒を回しかける（水100mlも加える）",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "かぼちゃの煮物", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約20分）" }
+    ]
+  },
+  {
+    id: 4,
+    name: "豚バラ大根",
+    emoji: "🍖",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → 豚バラ大根",
+    time: "約45分",
+    mazeWaza: false,
+    bentoNote: "大根に味がしみてご飯が進む。多めに作っておくと便利",
+    mainIng: ["豚バラ肉", "大根"],
+    seasonings: ["醤油", "みりん", "砂糖", "酒", "しょうが"],
+    ingredients: [
+      { name: "豚バラ肉（薄切り）", amount: "200g" },
+      { name: "大根", amount: "1/2本（400g）" },
+      { name: "醤油", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "しょうが", amount: "1片（チューブなら3cm）" },
+    ],
+    ingKeys: ["豚バラ肉", "大根"],
+    prep: [
+      "大根は2cm厚の輪切りにして半分に切る（いちょう切りでも可）",
+      "豚バラ肉は4〜5cmに切る",
+      "内鍋に大根、豚肉の順に入れる",
+      "調味料を全て加える（水は不要）",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "豚バラ大根", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約45分）" }
+    ]
+  },
+  {
+    id: 5,
+    name: "さばの味噌煮",
+    emoji: "🐟",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → さばの味噌煮",
+    time: "約25分",
+    mazeWaza: false,
+    bentoNote: "魚のおかずで栄養バランスUP。切り身を並べるだけで簡単",
+    mainIng: ["さば"],
+    seasonings: ["味噌", "みりん", "砂糖", "酒", "しょうが"],
+    ingredients: [
+      { name: "さば（切り身）", amount: "2〜3切れ（300g）" },
+      { name: "味噌", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1.5" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "しょうが", amount: "1片（薄切り）" },
+      { name: "水", amount: "大さじ3" },
+    ],
+    ingKeys: ["さば"],
+    prep: [
+      "さばはキッチンペーパーで水分を拭き、皮に十字の切り込みを入れる",
+      "しょうがは薄切りにする",
+      "内鍋にさばを並べ、しょうがをのせる",
+      "味噌・みりん・砂糖・酒・水を混ぜてから回しかける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "さばの味噌煮", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約25分）" }
+    ]
+  },
+  {
+    id: 6,
+    name: "ぶり大根",
+    emoji: "🐟",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → ぶり大根",
+    time: "約45分",
+    mazeWaza: false,
+    bentoNote: "旬のぶりが柔らかくジューシーに。冬のお弁当にぴったり",
+    mainIng: ["ぶり", "大根"],
+    seasonings: ["醤油", "みりん", "砂糖", "酒", "しょうが"],
+    ingredients: [
+      { name: "ぶり（切り身）", amount: "2切れ（250g）" },
+      { name: "大根", amount: "1/3本（300g）" },
+      { name: "醤油", amount: "大さじ2.5" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "しょうが", amount: "1片" },
+    ],
+    ingKeys: ["ぶり", "大根"],
+    prep: [
+      "大根は2cm厚のいちょう切りにする",
+      "ぶりは食べやすい大きさに切り、熱湯をかけて霜降りにする",
+      "内鍋に大根を敷き、ぶりをのせる",
+      "しょうがを薄切りにして加え、調味料を回しかける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "ぶり大根", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約45分）" }
+    ]
+  },
+  {
+    id: 7,
+    name: "ひじきの煮物",
+    emoji: "🌊",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → ひじきの煮物",
+    time: "約25分",
+    mazeWaza: false,
+    bentoNote: "鉄分補給！作り置きに最適で3〜4日冷蔵保存できる",
+    mainIng: ["ひじき", "にんじん", "油揚げ"],
+    seasonings: ["醤油", "みりん", "砂糖"],
+    ingredients: [
+      { name: "ひじき（乾燥）", amount: "20g（戻して100g）" },
+      { name: "にんじん", amount: "1/3本" },
+      { name: "油揚げ", amount: "1枚" },
+      { name: "醤油", amount: "大さじ2" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ1" },
+    ],
+    ingKeys: ["ひじき", "にんじん", "油揚げ"],
+    prep: [
+      "ひじきは水で20〜30分戻してざるで水を切る",
+      "にんじんは細切りにする",
+      "油揚げは油を熱湯で抜き、細切りにする",
+      "全材料と調味料を内鍋に入れる（水100ml追加）",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "ひじきの煮物", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約25分）" }
+    ]
+  },
+  {
+    id: 8,
+    name: "蒸し鶏（棒棒鶏風）",
+    emoji: "🍗",
+    category: "蒸し物",
+    menuCategory: "自動 → 蒸し物 → 蒸し鶏",
+    time: "約25分",
+    mazeWaza: false,
+    bentoNote: "しっとり柔らか！サラダのトッピングや冷製で美味しい",
+    mainIng: ["鶏むね肉"],
+    seasonings: ["塩", "酒", "しょうが"],
+    ingredients: [
+      { name: "鶏むね肉", amount: "1枚（250〜300g）" },
+      { name: "塩", amount: "少々" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "しょうが（薄切り）", amount: "3枚" },
+      { name: "水", amount: "200ml（内鍋に入れる）" },
+    ],
+    ingKeys: ["鶏むね肉"],
+    prep: [
+      "鶏むね肉は厚みのある部分にフォークを刺して穴をあける",
+      "塩・酒をもみ込んで10分おく",
+      "内鍋に水200mlを入れ、蒸しトレイをセット",
+      "鶏肉をのせ、しょうがをのせる",
+      "ふたを閉めてセット",
+      "蒸し上がったら粗熱をとってから食べやすく切る"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "蒸し物", text: "カテゴリを選ぶ" },
+      { btn: "蒸し鶏", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約25分）" }
+    ]
+  },
+  {
+    id: 9,
+    name: "鶏そぼろ",
+    emoji: "🍗",
+    category: "炒め物（まぜ技）",
+    menuCategory: "自動 → 炒め物 → 鶏そぼろ",
+    time: "約15分",
+    mazeWaza: true,
+    bentoNote: "ご飯の上にのせて二色丼に！甘辛でご飯が進む定番おかず",
+    mainIng: ["鶏ひき肉"],
+    seasonings: ["醤油", "みりん", "砂糖", "酒", "しょうが"],
+    ingredients: [
+      { name: "鶏ひき肉", amount: "250g" },
+      { name: "醤油", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ2" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "しょうが", amount: "チューブ3cm" },
+    ],
+    ingKeys: ["鶏ひき肉"],
+    prep: [
+      "内鍋に鶏ひき肉を入れる",
+      "醤油・みりん・砂糖・酒・しょうがを加える",
+      "まぜ技ユニットを取り付ける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "炒め物", text: "カテゴリを選ぶ" },
+      { btn: "鶏そぼろ", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約15分）" }
+    ]
+  },
+  {
+    id: 10,
+    name: "きんぴらごぼう",
+    emoji: "🌿",
+    category: "炒め物（まぜ技）",
+    menuCategory: "自動 → 炒め物 → きんぴらごぼう",
+    time: "約15分",
+    mazeWaza: true,
+    bentoNote: "食物繊維たっぷり。冷めても美味しいのでお弁当の定番",
+    mainIng: ["ごぼう", "にんじん"],
+    seasonings: ["醤油", "みりん", "砂糖", "ごま油"],
+    ingredients: [
+      { name: "ごぼう", amount: "1本（150g）" },
+      { name: "にんじん", amount: "1/3本" },
+      { name: "醤油", amount: "大さじ2" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "ごま油", amount: "大さじ1" },
+    ],
+    ingKeys: ["ごぼう", "にんじん"],
+    prep: [
+      "ごぼうはたわしで洗い、ささがきにして水にさらす",
+      "にんじんは細切りにする",
+      "内鍋にごぼう・にんじんを入れる",
+      "調味料を加えてまぜ技ユニットを取り付ける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "炒め物", text: "カテゴリを選ぶ" },
+      { btn: "きんぴらごぼう", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約15分）" }
+    ]
+  },
+  {
+    id: 11,
+    name: "れんこんのきんぴら",
+    emoji: "🌿",
+    category: "炒め物（まぜ技）",
+    menuCategory: "自動 → 炒め物 → れんこんのきんぴら",
+    time: "約15分",
+    mazeWaza: true,
+    bentoNote: "シャキシャキ食感でお弁当のアクセントに。色もキレイ",
+    mainIng: ["れんこん"],
+    seasonings: ["醤油", "みりん", "砂糖", "ごま油"],
+    ingredients: [
+      { name: "れんこん", amount: "200g" },
+      { name: "にんじん（あれば）", amount: "1/3本" },
+      { name: "醤油", amount: "大さじ2" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ0.5" },
+      { name: "ごま油", amount: "大さじ1" },
+    ],
+    ingKeys: ["れんこん"],
+    prep: [
+      "れんこんは5mm厚の輪切りにして酢水にさらす",
+      "内鍋にれんこんを入れ調味料を加える",
+      "まぜ技ユニットを取り付けてふたを閉める"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "炒め物", text: "カテゴリを選ぶ" },
+      { btn: "れんこんのきんぴら", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約15分）" }
+    ]
+  },
+  {
+    id: 12,
+    name: "麻婆豆腐",
+    emoji: "🌶️",
+    category: "炒め物（まぜ技）",
+    menuCategory: "自動 → 炒め物 → 麻婆豆腐",
+    time: "約20分",
+    mazeWaza: true,
+    bentoNote: "辛さ控えめにアレンジも可能。ご飯にかけてどんぶりにも",
+    mainIng: ["豚ひき肉", "豆腐"],
+    seasonings: ["醤油", "酒", "砂糖", "しょうが", "にんにく", "豆板醤", "ごま油"],
+    ingredients: [
+      { name: "豚ひき肉", amount: "150g" },
+      { name: "豆腐（木綿）", amount: "1丁（350g）" },
+      { name: "長ねぎ（あれば）", amount: "1/2本" },
+      { name: "醤油", amount: "大さじ2" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "豆板醤", amount: "小さじ1（辛さ調整可）" },
+      { name: "しょうが・にんにく", amount: "各チューブ2cm" },
+      { name: "ごま油", amount: "大さじ1" },
+    ],
+    ingKeys: ["豚ひき肉", "豆腐", "豆板醤"],
+    prep: [
+      "豆腐は2cm角に切る",
+      "長ねぎは小口切りにする",
+      "内鍋に豚ひき肉・豆腐・長ねぎを入れる",
+      "調味料を全て加える",
+      "まぜ技ユニットを取り付けてふたを閉める"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "炒め物", text: "カテゴリを選ぶ" },
+      { btn: "麻婆豆腐", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約20分）" }
+    ]
+  },
+  {
+    id: 13,
+    name: "なすと豚肉の味噌炒め",
+    emoji: "🍆",
+    category: "炒め物（まぜ技）",
+    menuCategory: "自動 → 炒め物 → なすの味噌炒め",
+    time: "約20分",
+    mazeWaza: true,
+    bentoNote: "ご飯が進む甘辛味噌味。なすがトロトロで美味しい",
+    mainIng: ["なす", "豚こま切れ肉"],
+    seasonings: ["味噌", "みりん", "砂糖", "酒", "ごま油"],
+    ingredients: [
+      { name: "なす", amount: "3本" },
+      { name: "豚こま切れ肉", amount: "150g" },
+      { name: "味噌", amount: "大さじ2" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "酒", amount: "大さじ2" },
+      { name: "ごま油", amount: "大さじ1" },
+    ],
+    ingKeys: ["なす", "豚こま切れ肉"],
+    prep: [
+      "なすは一口大の乱切りにする（塩もみしなくてOK）",
+      "豚肉は大きければ食べやすく切る",
+      "内鍋に豚肉・なすを入れ調味料を加える",
+      "まぜ技ユニットを取り付けてふたを閉める"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "炒め物", text: "カテゴリを選ぶ" },
+      { btn: "なすの味噌炒め", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約20分）" }
+    ]
+  },
+  {
+    id: 14,
+    name: "チキンとトマトの煮込み",
+    emoji: "🍅",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → チキンと野菜のトマト煮",
+    time: "約35分",
+    mazeWaza: false,
+    bentoNote: "おしゃれな洋風おかず。ご飯にもパンにも合う",
+    mainIng: ["鶏もも肉", "トマト缶", "玉ねぎ"],
+    seasonings: ["塩", "オリーブオイル", "にんにく", "コンソメ"],
+    ingredients: [
+      { name: "鶏もも肉", amount: "2枚（500g）" },
+      { name: "トマト缶（ホール）", amount: "1缶（400g）" },
+      { name: "玉ねぎ", amount: "1個" },
+      { name: "にんにく", amount: "2片（チューブ可）" },
+      { name: "オリーブオイル", amount: "大さじ1" },
+      { name: "塩", amount: "小さじ1" },
+      { name: "コンソメ", amount: "1個" },
+    ],
+    ingKeys: ["鶏もも肉", "トマト缶", "玉ねぎ"],
+    prep: [
+      "鶏もも肉は一口大に切り、塩をふる",
+      "玉ねぎはくし切りにする",
+      "内鍋に玉ねぎ・鶏肉を入れる",
+      "トマト缶・オリーブオイル・にんにく・コンソメを加える",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "チキンと野菜のトマト煮", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約35分）" }
+    ]
+  },
+  {
+    id: 15,
+    name: "ロールキャベツ",
+    emoji: "🥬",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → ロールキャベツ",
+    time: "約50分",
+    mazeWaza: false,
+    bentoNote: "見た目が豪華！切ってお弁当に入れるとおしゃれ",
+    mainIng: ["キャベツ", "合いびき肉", "玉ねぎ"],
+    seasonings: ["塩", "コンソメ", "にんにく"],
+    ingredients: [
+      { name: "キャベツの葉", amount: "6枚" },
+      { name: "合いびき肉", amount: "300g" },
+      { name: "玉ねぎ（みじん切り）", amount: "1/2個" },
+      { name: "卵", amount: "1個" },
+      { name: "塩・こしょう", amount: "各少々" },
+      { name: "コンソメ", amount: "2個" },
+      { name: "水", amount: "300ml" },
+    ],
+    ingKeys: ["キャベツ", "合いびき肉", "玉ねぎ", "卵"],
+    prep: [
+      "キャベツの葉は電子レンジ(600W・2分)で柔らかくする",
+      "ひき肉・玉ねぎ・卵・塩こしょうを混ぜてタネを作る",
+      "タネをキャベツで包んで楊枝で留める",
+      "内鍋に並べ、水・コンソメを加える",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "ロールキャベツ", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約50分）" }
+    ]
+  },
+  {
+    id: 16,
+    name: "白菜と豚バラの重ね煮",
+    emoji: "🥬",
+    category: "煮物",
+    menuCategory: "自動 → 煮物 → 白菜と豚バラの重ね煮",
+    time: "約30分",
+    mazeWaza: false,
+    bentoNote: "白菜がトロトロになる絶品おかず。調味料も少なくて簡単",
+    mainIng: ["白菜", "豚バラ肉"],
+    seasonings: ["塩", "ごま油"],
+    ingredients: [
+      { name: "白菜", amount: "1/4個（400g）" },
+      { name: "豚バラ肉（薄切り）", amount: "200g" },
+      { name: "塩", amount: "小さじ1" },
+      { name: "ごま油", amount: "大さじ1" },
+      { name: "しょうが（あれば）", amount: "1片" },
+    ],
+    ingKeys: ["白菜", "豚バラ肉"],
+    prep: [
+      "白菜は4〜5cm幅に切る",
+      "豚バラ肉は食べやすい大きさに切る",
+      "内鍋に白菜→豚肉→白菜→豚肉と交互に重ねる",
+      "塩・ごま油を全体にかける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "煮物", text: "カテゴリを選ぶ" },
+      { btn: "白菜と豚バラの重ね煮", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約30分）" }
+    ]
+  },
+  {
+    id: 17,
+    name: "鮭のちゃんちゃん焼き風",
+    emoji: "🐟",
+    category: "蒸し物",
+    menuCategory: "手動 → 蒸す → 10分",
+    time: "約15分",
+    mazeWaza: false,
+    bentoNote: "北海道の名物料理を手軽に。野菜も一緒に調理できて時短",
+    mainIng: ["鮭", "キャベツ", "にんじん"],
+    seasonings: ["味噌", "みりん", "砂糖", "ごま油"],
+    ingredients: [
+      { name: "鮭（切り身）", amount: "2切れ" },
+      { name: "キャベツ", amount: "1/4個" },
+      { name: "にんじん", amount: "1/3本" },
+      { name: "味噌", amount: "大さじ3" },
+      { name: "みりん", amount: "大さじ2" },
+      { name: "砂糖", amount: "大さじ1" },
+      { name: "ごま油", amount: "大さじ1" },
+      { name: "水（内鍋用）", amount: "200ml" },
+    ],
+    ingKeys: ["鮭", "キャベツ", "にんじん"],
+    prep: [
+      "キャベツはざく切りにする",
+      "にんじんは薄切りにする",
+      "味噌・みりん・砂糖・ごま油を混ぜてタレを作る",
+      "内鍋に水200mlを入れ蒸しトレイをセット",
+      "キャベツ・にんじんを敷き、鮭をのせてタレをかける",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "手動で作る", text: "を選ぶ" },
+      { btn: "蒸す", text: "を選ぶ" },
+      { btn: "10分", text: "に時間を設定" },
+      { btn: "スタート", text: "ボタンを押す（約15分）" }
+    ]
+  },
+  {
+    id: 18,
+    name: "ブロッコリーの蒸し物",
+    emoji: "🥦",
+    category: "蒸し物",
+    menuCategory: "手動 → 蒸す → 3分",
+    time: "約8分",
+    mazeWaza: false,
+    bentoNote: "緑の差し色で彩りUP！下茹で不要で楽に下ごしらえ",
+    mainIng: ["ブロッコリー"],
+    seasonings: ["塩"],
+    ingredients: [
+      { name: "ブロッコリー", amount: "1株" },
+      { name: "塩（仕上げ用）", amount: "少々" },
+      { name: "水（内鍋用）", amount: "200ml" },
+    ],
+    ingKeys: ["ブロッコリー"],
+    prep: [
+      "ブロッコリーを小房に分ける",
+      "内鍋に水200mlを入れ蒸しトレイをセット",
+      "ブロッコリーを並べてふたを閉める",
+      "仕上げに軽く塩をふる"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "手動で作る", text: "を選ぶ" },
+      { btn: "蒸す", text: "を選ぶ" },
+      { btn: "3分", text: "に時間を設定" },
+      { btn: "スタート", text: "ボタンを押す（約8分）" }
+    ]
+  },
+  {
+    id: 19,
+    name: "ほうれん草の蒸し物",
+    emoji: "🥬",
+    category: "蒸し物",
+    menuCategory: "手動 → 蒸す → 3分",
+    time: "約8分",
+    mazeWaza: false,
+    bentoNote: "鉄分・ビタミン補給。ごま和えやお浸しの下ごしらえにも",
+    mainIng: ["ほうれん草"],
+    seasonings: ["醤油", "ごま油"],
+    ingredients: [
+      { name: "ほうれん草", amount: "1束（200g）" },
+      { name: "醤油", amount: "小さじ2" },
+      { name: "ごま油", amount: "小さじ1" },
+      { name: "水（内鍋用）", amount: "200ml" },
+    ],
+    ingKeys: ["ほうれん草"],
+    prep: [
+      "ほうれん草は根元を切り、よく洗う",
+      "内鍋に水200mlを入れ蒸しトレイをセット",
+      "ほうれん草をのせてふたを閉める",
+      "蒸し上がったら水にさらして絞り、食べやすい長さに切る",
+      "醤油・ごま油で和える"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "手動で作る", text: "を選ぶ" },
+      { btn: "蒸す", text: "を選ぶ" },
+      { btn: "3分", text: "に時間を設定" },
+      { btn: "スタート", text: "ボタンを押す（約8分）" }
+    ]
+  },
+  {
+    id: 20,
+    name: "チキンカレー",
+    emoji: "🍛",
+    category: "カレー・シチュー",
+    menuCategory: "自動 → カレー・シチュー → チキンと野菜のカレー",
+    time: "約45分",
+    mazeWaza: false,
+    bentoNote: "お弁当用に少量のご飯と一緒に。スープジャーに入れても◎",
+    mainIng: ["鶏もも肉", "じゃがいも", "にんじん", "玉ねぎ", "カレールー"],
+    seasonings: ["カレールー"],
+    ingredients: [
+      { name: "鶏もも肉", amount: "250g" },
+      { name: "じゃがいも", amount: "2個" },
+      { name: "にんじん", amount: "1本" },
+      { name: "玉ねぎ", amount: "1個" },
+      { name: "カレールー", amount: "4かけ（100g）" },
+      { name: "水", amount: "350ml" },
+    ],
+    ingKeys: ["鶏もも肉", "じゃがいも", "にんじん", "玉ねぎ", "カレールー"],
+    prep: [
+      "鶏肉は一口大に切る",
+      "じゃがいもは一口大に切る",
+      "にんじんは乱切りにする",
+      "玉ねぎはくし切りにする",
+      "内鍋に水→野菜→肉の順で入れる",
+      "カレールーは材料の上に乗せる（混ぜない）",
+      "ふたを閉めてセット"
+    ],
+    buttonOps: [
+      { btn: "メニューを選ぶ", text: "ボタンを押す" },
+      { btn: "ジャンルで探す", text: "を選ぶ" },
+      { btn: "カレー・シチュー", text: "カテゴリを選ぶ" },
+      { btn: "チキンと野菜のカレー", text: "を選んで決定" },
+      { btn: "スタート", text: "ボタンを押す（約45分）" }
+    ]
+  }
+];
+
+// ========== レシピ検索ロジック ==========
+function findRecipes() {
+  const list = document.getElementById('recipe-list');
+  const step2 = document.getElementById('step2-label');
+
+  const scored = recipes.map(r => {
+    const ingKeys = r.ingKeys;
+    const have = ingKeys.filter(k => checked.has(k));
+    const missing = ingKeys.filter(k => !checked.has(k));
+    const pct = ingKeys.length > 0 ? have.length / ingKeys.length : 0;
+    return { r, have, missing, pct };
+  }).sort((a, b) => b.pct - a.pct);
+
+  step2.style.display = 'flex';
+
+  list.innerHTML = scored.map(({ r, have, missing, pct }) => {
+    const missHtml = missing.length > 0
+      ? `<div class="missing-tag">追加購入: ${missing.map(m => `<span class="missing-item">🛒 ${m}</span>`).join(' ')}</div>`
+      : `<div class="missing-tag" style="color:#4CAF50;font-weight:600;">✅ 材料が全部そろっています！</div>`;
+    const fillW = Math.round(pct * 100);
+    return `
+    <div class="recipe-card" onclick="showDetail(${r.id})">
+      <div class="recipe-header">
+        <span class="recipe-name">${r.emoji} ${r.name}</span>
+        <span class="recipe-time">⏱ ${r.time}</span>
+      </div>
+      <div class="recipe-badges">
+        <span class="badge badge-cat">📁 ${r.category}</span>
+        ${r.mazeWaza ? '<span class="badge badge-maze">🔄 まぜ技</span>' : '<span class="badge badge-no">🚫 まぜ技不要</span>'}
+      </div>
+      <div class="match-bar">
+        <div class="match-track"><div class="match-fill" style="width:${fillW}%"></div></div>
+        <span class="match-text">${have.length}/${r.ingKeys.length} 食材あり</span>
+      </div>
+      ${missHtml}
+      <button class="detail-btn">📋 詳しい手順・ボタン設定を見る →</button>
+    </div>`;
+  }).join('');
+
+  // スクロール
+  setTimeout(() => step2.scrollIntoView({ behavior: 'smooth' }), 100);
+}
+
+// ========== モーダル詳細 ==========
+function showDetail(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+
+  const missingMain = r.ingKeys.filter(k => !checked.has(k));
+
+  const ingRows = r.ingredients.map(i => {
+    const isMain = r.ingKeys.includes(i.name.split('（')[0].split('（')[0].trim());
+    const have = checked.has(i.name.split('（')[0].trim()) || checked.has(i.name);
+    return `
+    <div class="ing-row">
+      <div class="ing-dot ${have ? 'have' : (r.seasonings && r.seasonings.includes(i.name) ? 'have' : 'need')}"></div>
+      <span class="ing-name">${i.name}</span>
+      <span class="ing-amount">${i.amount}</span>
+    </div>`;
+  }).join('');
+
+  const shoppingHtml = missingMain.length > 0
+    ? `<div class="modal-section">
+        <h3>🛒 買い物リスト</h3>
+        <div class="shopping-box">
+          ${missingMain.map(m => `<div class="shopping-item">🔴 ${m}</div>`).join('')}
+        </div>
+      </div>`
+    : `<div class="modal-section">
+        <h3 style="color:#4CAF50;">✅ 材料は全部そろっています！</h3>
+      </div>`;
+
+  const prepHtml = r.prep.map((s, i) => `
+    <li class="step-item">
+      <div class="step-num-badge">${i + 1}</div>
+      <span>${s}</span>
+    </li>`).join('');
+
+  const btnHtml = r.buttonOps.map((op, i) => `
+    <div class="button-op-item">
+      <div class="op-num">${i + 1}</div>
+      <div class="op-text"><span class="op-btn">【${op.btn}】</span> ${op.text}</div>
+    </div>`).join('');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-title">
+      <h2>${r.emoji} ${r.name}</h2>
+      <p>⏱ ${r.time}　📁 ${r.category}　${r.mazeWaza ? '🔄 まぜ技ユニット必要' : '🚫 まぜ技不要'}</p>
+    </div>
+    <div class="modal-section" style="background:#FFFDE7;padding:10px 16px;border-left:3px solid #FFC107;">
+      <p style="font-size:13px;">💡 ${r.bentoNote}</p>
+    </div>
+    <div class="modal-section">
+      <h3>🧄 材料一覧</h3>
+      <div class="ing-table">
+        ${ingRows}
+        <div style="font-size:11px;color:#AAA;margin-top:6px;">
+          <span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px;"><span class="ing-dot have" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4CAF50;"></span>冷蔵庫にある</span>
+          <span style="display:inline-flex;align-items:center;gap:3px;"><span class="ing-dot need" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#F44336;"></span>購入が必要</span>
+        </div>
+      </div>
+    </div>
+    ${shoppingHtml}
+    <div class="modal-section">
+      <h3>🔪 下ごしらえの手順</h3>
+      <ul class="step-list">${prepHtml}</ul>
+    </div>
+    <div class="modal-section">
+      <h3>🔘 ホットクック ボタン操作</h3>
+      <div class="button-ops">${btnHtml}</div>
+      <p style="font-size:11px;color:#AAA;margin-top:8px;">※メニュー名が見つからない場合は「メニュー番号で探す」でも検索できます。本体の操作パネルで確認してください。</p>
+    </div>`;
+
+  const overlay = document.getElementById('modal');
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal')) return;
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+</script>
+</body>
+</html>
